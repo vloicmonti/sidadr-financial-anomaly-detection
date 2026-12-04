@@ -21,6 +21,10 @@ dependencies = [
     "fastapi>=0.115",
     "uvicorn>=0.32",
     "python-multipart>=0.0.12",
+    # Dépendance indirecte de FastAPI (télémétrie). La version 1.46.0 a changé la signature
+    # de get_logger() et fait échouer toute requête vers l'API (TypeError dans FastAPI 0.165.1).
+    # Contrainte à retirer quand une version de FastAPI compatible sera publiée.
+    "opentelemetry-api<1.46",
 ]
 
 [project.optional-dependencies]
