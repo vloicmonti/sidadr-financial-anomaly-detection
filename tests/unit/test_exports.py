@@ -127,6 +127,7 @@ def test_report_is_self_contained_and_escapes_data(
         "Score qualité",
         "Constats",
         "Règles métier appliquées",
+        "Couverture de la détection statistique",
         "Corrections et décisions",
         "Traçabilité",
     ):

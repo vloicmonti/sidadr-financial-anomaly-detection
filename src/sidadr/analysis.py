@@ -317,6 +317,28 @@ def summarize(
         ],
         "rule_parameters": {k: str(v) for k, v in result.rules.ruleset.parameters.items()},
         "anomaly_groups_skipped": len(result.anomalies.skipped_groups),
+        "anomaly_coverage": anomaly_coverage(result.anomalies),
+    }
+
+
+def anomaly_coverage(report: AnomalyReport) -> dict[str, Any]:
+    """Ce que la détection statistique a couvert, et surtout ce qu'elle n'a pas pu analyser."""
+    settings = report.settings
+    analyzed = report.groups
+    return {
+        "fields": list(settings.fields),
+        "group_by": list(settings.group_by),
+        "min_group_size": settings.min_group_size,
+        "analyzed_groups": len(analyzed),
+        "analyzed_values": sum(g.count for g in analyzed),
+        "excluded_values": report.excluded_values,
+        "skipped_groups": [
+            {"field": name, "group": " · ".join(key), "count": count}
+            for name, key, count in sorted(
+                report.skipped_by_field, key=lambda s: (s[0], -s[2], s[1])
+            )
+        ],
+        "skipped_values": sum(count for _n, _k, count in report.skipped_by_field),
     }
 
 

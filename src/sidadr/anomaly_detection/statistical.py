@@ -120,6 +120,8 @@ class AnomalyReport:
     excluded_values: int  # non numériques, nuls ou négatifs
     settings: AnomalySettings
     notes: list[str] = field(default_factory=list)
+    # (champ, groupe, effectif) : un même groupe peut être trop petit pour un champ et pas un autre.
+    skipped_by_field: list[tuple[str, tuple[str, ...], int]] = field(default_factory=list)
 
     def by_method(self, method: str) -> list[Anomaly]:
         return [a for a in self.anomalies if method in a.methods]
@@ -181,6 +183,7 @@ def detect_anomalies(
     found: list[Anomaly] = []
     all_stats: list[GroupStats] = []
     skipped: dict[tuple[str, ...], int] = {}
+    skipped_by_field: list[tuple[str, tuple[str, ...], int]] = []
     excluded = 0
     notes: list[str] = []
 
@@ -198,6 +201,7 @@ def detect_anomalies(
             index = members[key]
             if len(index) < settings.min_group_size:
                 skipped[key] = len(index)
+                skipped_by_field.append((name, key, len(index)))
                 continue
             transformed = [scale(numbers[i]) for i in index]  # type: ignore[arg-type]
             median = statistics.median(transformed)
@@ -275,4 +279,4 @@ def detect_anomalies(
         )
         for n, a in enumerate(found, start=1)
     ]
-    return AnomalyReport(numbered, all_stats, skipped, excluded, settings, notes)
+    return AnomalyReport(numbered, all_stats, skipped, excluded, settings, notes, skipped_by_field)
