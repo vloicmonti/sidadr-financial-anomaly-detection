@@ -6,6 +6,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from sidadr.analysis import anomaly_coverage
 from sidadr.anomaly_detection import IQR, ROBUST_Z, detect_anomalies
 from sidadr.anomaly_detection.statistical import fmt_amount
 from sidadr.config import AnomalySettings, ConfigError, load_anomaly_settings
@@ -83,6 +84,14 @@ def test_small_groups_and_non_positive_values_are_excluded_and_reported() -> Non
     assert report.excluded_values == 3
     assert report.skipped_groups == {("DEPOSIT", "EUR"): 5}
     assert any("non analysés" in note for note in report.notes)
+    assert report.skipped_by_field == [("amount", ("DEPOSIT", "EUR"), 5)]
+
+    coverage = anomaly_coverage(report)
+    assert coverage["analyzed_groups"] == 1
+    assert coverage["analyzed_values"] == 200
+    assert coverage["excluded_values"] == 3
+    assert coverage["skipped_values"] == 5
+    assert coverage["skipped_groups"] == [{"field": "amount", "group": "DEPOSIT · EUR", "count": 5}]
 
 
 def test_each_file_uses_its_own_decimal_separator() -> None:

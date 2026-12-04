@@ -173,6 +173,32 @@ def _rules_section(summary: dict[str, Any]) -> str:
     )
 
 
+def _coverage_section(summary: dict[str, Any]) -> str:
+    """Groupes que la détection statistique n'a pas pu analyser : une absence d'alerte n'y prouve rien."""
+    cov = summary.get("anomaly_coverage")
+    if not cov or not cov["fields"]:
+        return ""
+    by = " × ".join(cov["group_by"]) or "aucun regroupement"
+    intro = (
+        f"Champs analysés : {_e(', '.join(cov['fields']))}, par groupe ({_e(by)}). "
+        f"{cov['analyzed_groups']} groupe(s) analysé(s), {cov['analyzed_values']} valeurs."
+    )
+    skipped = cov["skipped_groups"]
+    if not skipped:
+        return f'<section class="card"><h2>Couverture de la détection statistique</h2><p>{intro} Aucun groupe ignoré.</p></section>'
+    rows = "".join(
+        f'<tr><td>{_e(g["field"])}</td><td>{_e(g["group"])}</td><td class="num">{g["count"]}</td></tr>'
+        for g in skipped
+    )
+    return (
+        f'<section class="card"><h2>Couverture de la détection statistique</h2><p>{intro}</p>'
+        f'<div class="note">{len(skipped)} groupe(s) comptent moins de {cov["min_group_size"]} valeurs '
+        f"({cov['skipped_values']} valeurs au total) : trop peu pour une médiane et une dispersion fiables, "
+        "ils n'ont pas été analysés. L'absence de valeur atypique dans ces groupes ne signifie pas qu'il n'y en a pas.</div>"
+        f'<table><thead><tr><th>Champ</th><th>Groupe</th><th class="num">Valeurs</th></tr></thead><tbody>{rows}</tbody></table></section>'
+    )
+
+
 def _journal_section(service: CorrectionService, limit: int) -> str:
     entries = service.history()
     check = service.verify_journal()
@@ -231,6 +257,7 @@ Sources : {_e(sources)} · {trace["working_rows"]} enregistrements de travail ({
 {_score_section(summary)}
 {_findings_section(findings, service.decisions(), per_severity)}
 {_rules_section(summary)}
+{_coverage_section(summary)}
 {_journal_section(service, journal_limit)}
 <section class="card"><h2>Traçabilité</h2><table><tbody>{trace_rows}</tbody></table></section>
 <p class="muted">Rapport généré le {_e(trace["generated_at"])} par SIDADR. Prototype : les seuils ont été calibrés sur des données synthétiques.</p>
